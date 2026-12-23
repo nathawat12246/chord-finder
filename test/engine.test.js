@@ -18,3 +18,8 @@ test('ความเงียบและคลิปสั้นมากไ�
   const a = await E.analyze(new Float32Array(44100), 44100); assert(a.labels.every(l => l === E.NONE)); assert.equal(a.key, null);
   await E.analyze(new Float32Array(500), 44100);
 });
+test('เลือกชื่อโน้ตแบบ # หรือ b ได้', () => {
+  const all = k => Array.from({ length: 12 }, (_, i) => E.noteName(i, k)).join(' ');
+  assert.equal(all('#'), 'C C# D D# E F F# G G# A A# B'); assert.equal(all('b'), 'C Db D Eb E F Gb G Ab A Bb B');
+  assert.equal(E.noteName(10, { root: 5, minor: false }), 'Bb'); assert.equal(E.noteName(6, { root: 7, minor: false }), 'F#');
+});

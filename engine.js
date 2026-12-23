@@ -246,7 +246,8 @@ const LSTAY = 1.6;
 
 // ---------- ชื่อคอร์ด ----------
 const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'], MIX = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
-function noteName(pc, key) { pc = (pc % 12 + 12) % 12; if (!key) return MIX[pc]; const maj = (key.root + (key.minor ? 3 : 0)) % 12; return ([5, 10, 3, 8, 1].includes(maj) ? FLAT : SHARP)[pc]; }
+// key: คีย์ของเพลง (เลือก # หรือ b ให้เอง) หรือ '#' / 'b' เพื่อบังคับ
+function noteName(pc, key) { pc = (pc % 12 + 12) % 12; if (key === '#') return SHARP[pc]; if (key === 'b') return FLAT[pc]; if (!key) return MIX[pc]; const maj = (key.root + (key.minor ? 3 : 0)) % 12; return ([5, 10, 3, 8, 1].includes(maj) ? FLAT : SHARP)[pc]; }
 function name(c, key, shift = 0) { return c === NONE ? '–' : noteName(((c / NQ) | 0) + shift, key) + QUAL[c % NQ].id; }
 function shift(c, s) { return c === NONE ? c : ((((c / NQ) | 0) + s) % 12 + 12) % 12 * NQ + c % NQ; }
 

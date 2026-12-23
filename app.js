@@ -2,7 +2,7 @@
 const E = window.Engine, G = window.Guitar, $ = id => document.getElementById(id), { NQ, NONE, QUAL } = E, audio = $('audio');
 const ROMAN = ['I', 'bII', 'II', 'bIII', 'III', 'IV', 'bV', 'V', 'bVI', 'VI', 'bVII', 'VII'];
 let store = {}; try { store = JSON.parse(localStorage.getItem('chord-finder') || '{}'); } catch {}
-const set = Object.assign({ simple: true, capo: 0, trans: 0, lefty: false, meter: 4, vo: {} }, store.set), lib = Array.isArray(store.lib) ? store.lib : [];
+const set = Object.assign({ simple: true, capo: 0, trans: 0, lefty: false, acc: '', meter: 4, vo: {} }, store.set), lib = Array.isArray(store.lib) ? store.lib : [];
 // ข้อมูลที่บันทึกก่อนมีคอร์ด add9 ใช้เลขคอร์ดแบบ 8 ชนิดต่อราก
 for (const l of lib) if (!l.nq) { l.labels = l.labels.map(c => c === 96 ? NONE : ((c / 8) | 0) * NQ + c % 8); l.nq = NQ; }
 if (set.nq !== NQ) { set.vo = {}; set.nq = NQ; }
@@ -49,7 +49,8 @@ const EMPTY = { frets: Array(6).fill(0).map(() => NaN), fingers: [], base: 1, ba
 // ---------- แปลงคอร์ดที่ได้ยิน -> คอร์ดที่จับ (คีย์ + คาโป) ----------
 const off = () => set.trans - set.capo;
 const keyShown = () => song && song.key ? { root: ((song.key.root + off()) % 12 + 12) % 12, minor: song.key.minor } : null;
-const play = c => E.shift(c, off()), nm = c => E.name(play(c), keyShown());
+const spell = k => set.acc || k;                    // '#' หรือ 'b' ที่เลือกไว้ ถ้าไม่ได้เลือกใช้ตามคีย์
+const play = c => E.shift(c, off()), nm = c => E.name(play(c), spell(keyShown()));
 function shapeOf(c) { const p = play(c), l = G.shapes((p / NQ) | 0, QUAL[p % NQ].id), i = (set.vo[p] || 0) % l.length; return { s: l[i], i, n: l.length, p }; }
 function show(c) {
   shown = c; $('name').textContent = c === NONE ? '–' : nm(c); $('name').style.fontSize = $('name').textContent.length > 2 ? 'clamp(46px,14vw,64px)' : '';
@@ -76,13 +77,13 @@ function hint() {
   const u = used(), cost = k => { let s = k * .05, n = 0; u.forEach((w, c) => { const p = E.shift(c, set.trans - k); s += w * Math.min(...G.shapes((p / NQ) | 0, QUAL[p % NQ].id).map(v => v.cost)); n += w; }); return s / Math.max(1, n); };
   let b = 0; for (let k = 1; k <= 5; k++) if (cost(k) < cost(b) - .15) b = k;
   const el = $('hint'); el.hidden = !u.size || b === set.capo || cost(set.capo) - cost(b) < .15; if (el.hidden) return;
-  el.dataset.k = b; el.textContent = `${b ? 'หนีบคาโปช่อง ' + b : 'ไม่ใช้คาโป'} แล้วจับง่ายกว่า: ${[...u].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([c]) => E.name(E.shift(c, set.trans - b), { root: ((song.key ? song.key.root : 0) + set.trans - b + 24) % 12, minor: song.key && song.key.minor })).join(' ')}`;
+  el.dataset.k = b; el.textContent = `${b ? 'หนีบคาโปช่อง ' + b : 'ไม่ใช้คาโป'} แล้วจับง่ายกว่า: ${[...u].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([c]) => E.name(E.shift(c, set.trans - b), spell({ root: ((song.key ? song.key.root : 0) + set.trans - b + 24) % 12, minor: song.key && song.key.minor }))).join(' ')}`;
 }
 function render() {
-  $('easy').setAttribute('aria-pressed', set.simple); $('full').setAttribute('aria-pressed', !set.simple); $('lefty').setAttribute('aria-pressed', set.lefty);
+  $('easy').setAttribute('aria-pressed', set.simple); $('full').setAttribute('aria-pressed', !set.simple); $('lefty').setAttribute('aria-pressed', set.lefty); document.querySelectorAll('#acc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === set.acc));
   $('capo').textContent = set.capo; $('trans').textContent = (set.trans > 0 ? '+' : '') + set.trans; $('meter').textContent = `จังหวะ ${set.meter}/4`; $('undo').disabled = !undo.length;
   if (!song) return;
-  const k = song.key, keyTxt = k ? `คีย์ ${E.noteName(k.root + set.trans, { root: (k.root + set.trans + 12) % 12, minor: k.minor })}${k.minor ? 'm' : ''}` : 'ไม่พบคีย์';
+  const k = song.key, keyTxt = k ? `คีย์ ${E.noteName(k.root + set.trans, spell({ root: (k.root + set.trans + 12) % 12, minor: k.minor }))}${k.minor ? 'm' : ''}` : 'ไม่พบคีย์';
   $('facts').textContent = `${keyTxt} · ${song.steady ? Math.round(song.bpm) + ' BPM' : 'จับจังหวะไม่ได้'} · ${clock(song.duration)}${set.trans ? ' · เปลี่ยนเฉพาะคอร์ด เสียงเพลงยังเป็นคีย์เดิม' : ''}`;
   const lp = mainLoop(); $('loop').innerHTML = lp ? '<p>ทางคอร์ดหลักที่วนซ้ำ</p>' + lp.map(c => `<b>${nm(c)}${k ? `<small>${roman(c)}</small>` : ''}</b>`).join('') : '';
   let prev = null;
@@ -153,7 +154,7 @@ async function listen() {
       if (R.n / sr > 600) { stop(); return; }
       if (R.busy || R.n < sr || R.n - R.asked < sr * .3) return; R.busy = true; R.asked = R.n;
       brain.live(win.slice(win.length - Math.min(win.length, R.n)), sr, R.n / sr).then(r => {
-        R.busy = false; if (rec !== R) return; const t = clock(R.n / sr), seg = r.segments.slice(-40), key = seg.map(g => g.chord).join() + off();
+        R.busy = false; if (rec !== R) return; const t = clock(R.n / sr), seg = r.segments.slice(-40), key = seg.map(g => g.chord).join() + off() + set.acc;
         if (r.chord !== NONE && r.chord !== shown) show(r.chord);
         if (key !== R.key) { R.key = key; strip.replaceChildren(...seg.map(g => { const b = document.createElement('span'); b.textContent = nm(g.chord); return b; })); strip.scrollLeft = 1e6; }
         $('status').textContent = r.chord === NONE ? `กำลังฟัง ${t} · เสียงเบาไป` : `กำลังฟัง ${t}`;
@@ -201,6 +202,7 @@ $('cards').onclick = e => { const b = e.target.closest('button'); if (b && !rec)
 document.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { const k = b.dataset.s; set[k] = Math.max(k === 'capo' ? 0 : -6, Math.min(k === 'capo' ? 9 : 6, set[k] + +b.dataset.d)); changed(); }; });
 const changed = () => { persist(); render(); if (song && !rec) goto(Math.max(0, cur)); if (rec) show(shown); };
 $('hint').onclick = e => { set.capo = +e.target.dataset.k; changed(); };
+$('acc').onclick = e => { const b = e.target.closest('button'); if (!b) return; set.acc = b.dataset.a; changed(); [...$('eroot').options].forEach((o, i) => { o.textContent = E.noteName(i, spell(keyShown())); }); };
 $('lefty').onclick = () => { set.lefty = !set.lefty; changed(); };
 const snap = () => { undo.push({ labels: [...song.labels], beats: [...song.beats], feats: song.feats, bpm: song.bpm, phase: song.phase, meter: set.meter, key: song.key, simple: set.simple }); if (undo.length > 50) undo.shift(); };
 const simple = v => { if (set.simple === v) return; if (song && song.feats) { snap(); set.simple = v; Object.assign(song, E.decode(song, set)); } else set.simple = v; changed(); };
@@ -213,7 +215,7 @@ $('half').onclick = () => { if (!song || song.labels.length < 8) return; snap();
   song.labels = pick(song.labels); song.beats = pick(song.beats); song.bpm /= 2; song.phase = E.findPhase(song.labels, set.meter); cur = Math.min(cur >> 1, song.labels.length - 1); changed(); };
 $('dbl').onclick = () => { if (!song || song.bpm > 250) return; snap(); const two = a => a.flatMap(v => [v, v]), B = song.beats; song.beats = B.flatMap((t, i) => [t, (t + (B[i + 1] ?? song.duration)) / 2]); song.labels = two(song.labels); if (song.feats) song.feats = two(song.feats); song.bpm *= 2; song.phase = E.findPhase(song.labels, set.meter); cur *= 2; changed(); };
 $('edit').onclick = () => { if (!song) return; const h = $('editor').hidden = !$('editor').hidden; $('edit').setAttribute('aria-expanded', !h); if (h) return; const c = play(song.labels[Math.max(0, cur)]);
-  $('eroot').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${E.noteName(i, keyShown())}</option>`).join(''); $('equal').innerHTML = QUAL.map((q, i) => `<option value="${i}">${q.id || 'เมเจอร์'}</option>`).join(''); if (c !== NONE) { $('eroot').value = (c / NQ) | 0; $('equal').value = c % NQ; } };
+  $('eroot').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${E.noteName(i, spell(keyShown()))}</option>`).join(''); $('equal').innerHTML = QUAL.map((q, i) => `<option value="${i}">${q.id || 'เมเจอร์'}</option>`).join(''); if (c !== NONE) { $('eroot').value = (c / NQ) | 0; $('equal').value = c % NQ; } };
 $('apply').onclick = () => { snap(); const [a, b] = run(Math.max(0, cur)), c = E.shift(+$('eroot').value * NQ + +$('equal').value, -off()); for (let i = a; i <= b; i++) song.labels[i] = c; $('editor').hidden = true; $('edit').setAttribute('aria-expanded', false); changed(); };
 const segs = () => bars().map(([a, z]) => { const o = []; for (let i = a; i < z; i++) if (i === a || song.labels[i] !== song.labels[i - 1]) o.push({ name: nm(song.labels[i]), beats: 1 }); else o[o.length - 1].beats++; return o; });
 function sheetText() {
