@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>ฟังเพลงจับคอร์ด</title>
+<meta name="claude:search" content="Chord finder for guitar, in Thai. Listens to music through the microphone or from an audio file, detects the chords live, then writes out the chord progression with key and tempo. Shows how to finger each chord on a large drawn guitar neck, with capo, transpose and alternative shapes. Red page with a rosewood fretboard. Exports the chord sheet as PDF, image or text. Similar to Chordify or a chord recognizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c22f20">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Kanit:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<main>
+<section id="stage" aria-label="คอร์ดตอนนี้">
+  <header><h1>ฟังเพลงจับคอร์ด</h1><button id="save" class="ghost">บันทึก</button></header>
+  <div class="now"><div id="name" aria-live="off">–</div><div class="side"><p id="status" role="status">กำลังเตรียมเพลงตัวอย่าง</p><p id="next"></p></div></div>
+  <button id="neck" aria-label="ฟังเสียงคอร์ดนี้"></button>
+  <div class="row under"><button id="vprev" class="ghost" aria-label="รูปจับก่อนหน้า">‹</button><span id="vno"></span><button id="vnext" class="ghost" aria-label="รูปจับถัดไป">›</button><span class="fingers">นิ้ว 1 ชี้ · 2 กลาง · 3 นาง · 4 ก้อย</span></div>
+  <div id="strip" class="scroll" aria-label="คอร์ดที่ได้ยินล่าสุด" hidden></div>
+  <div id="prog" hidden><i></i></div>
+  <div id="player"><button id="play" class="ghost">เล่น</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="ตำแหน่งในเพลง"><span id="time">0:00</span><select id="rate" aria-label="ความเร็ว"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select></div>
+</section>
+<section id="song">
+  <input id="title" aria-label="ชื่อเพลง" maxlength="80" value="เพลงตัวอย่าง" autocomplete="off">
+  <p id="facts"></p>
+  <div id="loop"></div>
+  <div class="opts">
+    <div class="seg" role="group" aria-label="ความละเอียดของคอร์ด"><button id="easy">คอร์ดง่าย</button><button id="full">รวม 7 / sus</button></div>
+    <div class="step"><span>คาโป</span><button data-s="capo" data-d="-1" aria-label="ลดคาโป">−</button><b id="capo"></b><button data-s="capo" data-d="1" aria-label="เพิ่มคาโป">+</button></div>
+    <div class="step"><span>เปลี่ยนคีย์</span><button data-s="trans" data-d="-1" aria-label="ลดคีย์">−</button><b id="trans"></b><button data-s="trans" data-d="1" aria-label="เพิ่มคีย์">+</button></div>
+    <button id="lefty" aria-pressed="false">คนถนัดซ้าย</button>
+  </div>
+  <p class="note">คลิปหนีบคาโปอยู่? ตั้งเลขคาโปให้เท่ากับในคลิป ชื่อคอร์ดจะตรงกับแท็บ</p>
+  <button id="hint" hidden></button>
+  <h2>ทางคอร์ด</h2>
+  <div id="chart"></div>
+  <div class="opts">
+    <button id="edit" aria-expanded="false">แก้คอร์ดที่เลือก</button><button id="undo" disabled>ย้อนกลับ</button><button id="copy">คัดลอกทางคอร์ด</button><button id="export" aria-expanded="false">Export ไฟล์</button>
+    <button id="meter"></button><button id="shift">เลื่อนต้นห้อง</button><button id="half">จังหวะ ÷2</button><button id="dbl">จังหวะ ×2</button>
+  </div>
+  <div id="exporter" class="opts" hidden><button data-x="pdf">PDF (A4)</button><button data-x="png">รูปภาพ PNG</button><button data-x="txt">ข้อความ TXT</button><p id="xmsg" class="note" role="status"></p></div>
+  <div id="editor" hidden><select id="eroot" aria-label="โน้ตราก"></select><select id="equal" aria-label="ชนิดคอร์ด"></select><button id="apply">ใช้คอร์ดนี้</button></div>
+  <h2>คอร์ดที่ต้องจับ</h2>
+  <div id="cards"></div>
+  <div id="libwrap" hidden><h2>เพลงที่บันทึกไว้</h2><ul id="lib"></ul><p class="small">เก็บเฉพาะทางคอร์ดไว้ในเบราว์เซอร์เครื่องนี้ ไม่ได้เก็บเสียง</p></div>
+  <p class="small">แม่นที่สุดกับคลิป cover ที่มีกีตาร์เป็นหลัก เปิดคลิปจากอีกเครื่องแล้ววางมือถือใกล้ลำโพง ฟังอย่างน้อย 10 วินาที ถ้าคลิปอยู่ในเครื่องเดียวกัน ให้กดเปิดคลิปแล้วเลือกไฟล์วิดีโอหรือเสียงแทน เสียงประมวลผลในเครื่องของคุณ ไม่ถูกส่งออกไปไหน ผลวิเคราะห์อาจคลาดเคลื่อนในเพลงที่ดนตรีหนาหรือเสียงร้องเด่น แก้คอร์ดเองได้ แกะคอร์ดด้วยโมเดล <a href="https://github.com/jayg996/BTC-ISMIR19">BTC (Park และคณะ, ISMIR 2019)</a> สัญญาอนุญาต MIT</p>
+</section>
+</main>
+<nav><label class="file" for="file">เปิดคลิป</label><input id="file" type="file" accept="audio/*,video/*"><button id="mic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>ฟังจากไมค์</span></button></nav>
+<audio id="audio" preload="auto"></audio>
+<script src="btc.js"></script><script src="engine.js"></script><script src="guitar.js"></script><script src="demo.js"></script><script src="sheet.js"></script><script src="app.js"></script>
+</body></html>
